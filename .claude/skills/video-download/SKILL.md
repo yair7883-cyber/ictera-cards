@@ -18,5 +18,6 @@ description: Download a video, its audio, thumbnail, subtitles or metadata from 
 - A transcript of a video with no subtitles: download audio, then use the `audio-local` skill (`transcribe`, Hebrew supported).
 - Instagram, TikTok, X and Facebook sometimes need a logged-in session: add `--cookies-from-browser chrome` on the user's own machine.
 - A carousel of photos has no video; yt-dlp answers "No video formats found". That is not a bug.
-- In the cloud container the network allowlist blocks most social hosts and the rotating Instagram CDN, so downloads fail there with a proxy 403. Run it on the user's machine, or ask them to allow the host.
+- Tested in the cloud container (network unrestricted): Instagram reels, TikTok and Facebook work, including the download. YouTube lists formats but the download fails with 403 / "Sign in to confirm you're not a bot" from a datacenter IP; use `--cookies-from-browser` on the user's machine. Vimeo needs a login. X works only for tweets that really hold a video.
+- For YouTube pick formats explicitly: `-f "bv*+ba/b"`.
 - Only download what the user owns or may use.
