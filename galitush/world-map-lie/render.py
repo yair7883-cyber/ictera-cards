@@ -9,7 +9,7 @@ PREVIEW = "--preview" in sys.argv
 T = json.load(open(TL))
 W, H, FPS = 1080, 1920, 30
 torch.set_num_threads(4)
-TA = (32.0779, 34.7740)         # Tel Aviv placeholder (Dizengoff Sq.) until we get the real address
+TA = (31.2520, 34.7915)         # Be'er Sheva center; move to the store address when it arrives
 IL = (31.5, 35.0)
 
 def mx(lon, z): return (lon + 180) / 360 * 256 * 2**z
@@ -130,7 +130,7 @@ def text(d, xy, s, f, fill=(255, 255, 255, 255), anchor="mm", rtl=True, stroke=0
 CAP = T["captions"]   # [start, end, text]
 def caption_layer(d, t):
     for a, b, s in CAP:
-        if a <= t < b:
+        if a <= t < b and s and s != 'הנה עובדה שלא ידעתם על העולם':
             k = min(1, (t - a) / 0.15, (b - t) / 0.12)
             f = font(800, 60); words = s.split(); lines = [s]
             if d.textlength(s, font=f, direction="rtl") > 940:  # wrap into two balanced lines
@@ -150,7 +150,7 @@ def frame(t):
     # --- base picture ---
     if t < tg1:
         k = k_map0 + (k_map1 - k_map0) * seg(t, 0, tg0) - 0.35 * seg(t, tg0, tg1)
-        base = merc_view(4, k, *MAPC) * (0.82 + 0.18 * seg(t, 0, 0.6))
+        base = merc_view(4, k, *MAPC) * (0.6 + 0.4 * seg(t, T['hook'] - 0.2, T['hook'] + 0.4))
         if t >= tg0:
             gl = globe(470 + 30 * seg(t, tg0, tg1), 15, -10)
             a = seg(t, tg0, tg1); base = base * (1 - a) + gl * a
@@ -169,7 +169,7 @@ def frame(t):
         else:
             base = zoom_view(zf, *c)
         if t > dive1: base = zoom_view(13.35 + 0.15 * seg(t, dive1, dive1 + 4), *TA)
-        if t >= rev - 0.4: base = base * (1 - 0.35 * seg(t, rev - 0.4, rev + 0.3))
+        if t >= rev - 0.4: base = base * (1 - 0.5 * seg(t, rev - 0.4, rev + 0.3))
     im = to_img(base).convert("RGBA")
     ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(ov)
     # --- scene 1 overlays: Greenland vs Africa ---
@@ -177,7 +177,7 @@ def frame(t):
         fade = 1 - seg(t, tg0 - 0.2, tg0 + 0.5)
         k = k_map0 + (k_map1 - k_map0) * seg(t, 0, tg0)
         scr = lambda lon, lat: np.stack([(mx(lon, 4) - MAPC[0]) * k + W / 2, (my(lat, 4) - MAPC[1]) * k + H / 2], -1)
-        on = seg(t, 0.2, 1.0) * fade
+        on = seg(t, T["hook"], T["hook"] + 0.8) * fade
         for r in AFRICA:
             d.polygon([tuple(p) for p in scr(r[:, 0], r[:, 1])], fill=(40, 220, 200, int(70 * on)), outline=(40, 230, 210, int(255 * on)), width=4)
         mv = seg(t, T["move0"], T["move0"] + 2.6)
@@ -227,11 +227,17 @@ def frame(t):
         w = seg(t, rev + 0.35, rev + 0.9)
         if w > 0:
             f = font(900, int(150 - 20 * w), True)
-            text(d, (W / 2, 660), "G A L I T U S H", f, fill=(255, 255, 255, int(255 * w)), rtl=False, stroke=4, sfill=(0, 0, 0, int(120 * w)))
-            text(d, (W / 2, 790), "בגודל האמיתי", font(800, 58), fill=(255, 255, 255, int(235 * seg(t, rev + 0.8, rev + 1.3))), stroke=4)
+            text(d, (W / 2, 560), "G A L I T U S H", f, fill=(255, 255, 255, int(255 * w)), rtl=False, stroke=4, sfill=(0, 0, 0, int(120 * w)))
+            L5 = T["vo"][5]
+            text(d, (W / 2, 690), "ישראל · באר שבע", font(800, 62), fill=(255, 255, 255, int(255 * seg(t, L5, L5 + 0.25))), stroke=4)
+            text(d, (W / 2, 780), "בגדי מעצבים לנשים", font(800, 62), fill=(255, 215, 120, int(255 * seg(t, L5 + 1.1, L5 + 1.35))), stroke=4)
         a2 = seg(t, rev + 1.2, rev + 1.6)
-        if a2 > 0:
+        if a2 > 0 and t > T["vo"][5] + 2.0:
             text(d, (W / 2, 1450), "Sentinel-2 cloudless 2016 by EOX (CC BY 4.0) · Contains modified Copernicus Sentinel data", font(500, 22, True), fill=(255, 255, 255, int(150 * a2)), rtl=False)
+    hk = 1 - seg(t, T['hook'] - 0.2, T['hook'] + 0.3)
+    if hk > 0:
+        text(d, (W / 2, 860), 'עובדה שלא ידעתם', font(900, 104), fill=(255, 255, 255, int(255 * hk * seg(t, 0, 0.25))), stroke=6)
+        text(d, (W / 2, 980), 'על העולם', font(900, 104), fill=(255, 215, 120, int(255 * hk * seg(t, 0.15, 0.4))), stroke=6)
     caption_layer(d, t)
     return Image.alpha_composite(im, ov).convert("RGB")
 
