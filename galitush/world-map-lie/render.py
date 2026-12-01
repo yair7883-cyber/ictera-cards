@@ -60,9 +60,12 @@ def merc_view(z, k, cx, cy, img=WORLD, ox=0, oy=0):
     return sample(img, (U - W / 2) / k + cx - ox, (V - H / 2) / k + cy - oy)
 
 def zoom_view(zf, clat, clon):
-    z = int(min(14, max(4, math.ceil(zf))))
-    img, ox, oy = mosaic(z)
-    return merc_view(z, 2 ** (zf - z), mx(clon, z), my(clat, z), img, ox, oy)
+    """Blend the two nearest tile levels so detail fades in instead of popping."""
+    def lvl(z):
+        img, ox, oy = mosaic(z)
+        return merc_view(z, 2 ** (zf - z), mx(clon, z), my(clat, z), img, ox, oy)
+    lo = int(min(14, max(4, math.floor(zf)))); hi = min(14, lo + 1); f = min(max(zf - lo, 0.0), 1.0)
+    return lvl(lo) if hi == lo or f < 0.02 else lvl(lo) * (1 - f) + lvl(hi) * f
 
 rng = np.random.default_rng(3)
 STARS = torch.zeros(3, H, W)
@@ -217,14 +220,14 @@ def frame(t):
             text(d, (W / 2, 425), "גודל השטח במפה, ביחס לקו המשווה", font(500, 44), fill=(225, 235, 245, int(235 * m)), stroke=3)
     # --- reveal ---
     if t >= rev - 0.05:
-        p = seg(t, rev, rev + 0.45)
+        p = seg(t, rev, rev + 0.3)
         py = H / 2 - 40 - 260 * (1 - p) ** 2
         a = int(255 * min(1, (t - rev + 0.05) / 0.2))
         d.ellipse([W / 2 - 34, H / 2 - 12, W / 2 + 34, H / 2 + 12], fill=(0, 0, 0, int(90 * p)))
         d.polygon([(W / 2 - 34, py - 40), (W / 2 + 34, py - 40), (W / 2, py + 40)], fill=(255, 255, 255, a))
         d.ellipse([W / 2 - 40, py - 100, W / 2 + 40, py - 20], fill=(255, 255, 255, a))
         d.ellipse([W / 2 - 15, py - 75, W / 2 + 15, py - 45], fill=(20, 20, 20, a))
-        w = seg(t, rev + 0.35, rev + 0.9)
+        w = seg(t, rev + 0.15, rev + 0.45)
         if w > 0:
             f = font(900, int(150 - 20 * w), True)
             text(d, (W / 2, 560), "G A L I T U S H", f, fill=(255, 255, 255, int(255 * w)), rtl=False, stroke=4, sfill=(0, 0, 0, int(120 * w)))
