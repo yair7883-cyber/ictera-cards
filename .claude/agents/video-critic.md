@@ -19,6 +19,8 @@ You get a path to an MP4 and, optionally, the brief and script. You change no fi
    - Check that speech is never covered by an effect or music louder than it.
 
 ## Judge
+- Clarity first, as a first-time viewer who has never seen the script: say every spoken and on-screen line back in plain words. Any line you cannot explain at once, or that needs the script to make sense, is a major defect. The script is not proof that a line works: judge the message, not only that the voice matches it.
+- The bridge to the brand: does the turn from the content to the brand make sense in one viewing, or does it feel forced or confusing? Quote the line and say why.
 - Hook: is there a visible and spoken hook in the first 2 seconds, readable without sound?
 - No stretch over 3 s without visual change, unless it is a deliberate hold.
 - Every on-screen text: correct Hebrew order, no missing glyphs (boxes), inside safe zones (not top 250 px, not bottom 450 px, not right 120 px), readable contrast.
